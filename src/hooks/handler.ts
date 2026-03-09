@@ -8,6 +8,7 @@ import type { AgentType, TokenUsage } from '../types.js'
 import { extractTokenUsage } from './transcript.js'
 import { normalizeGeminiEvent } from './normalizers/gemini.js'
 import { normalizeCopilotEvent } from './normalizers/copilot.js'
+import { writeBashGymTrace, writeBashGymSessionEnd } from './bashgym-trace.js'
 
 /**
  * Detect which CLI agent is running based on environment variables and process context.
@@ -132,6 +133,7 @@ export async function handleHookEvent(hookType: string): Promise<void> {
         const toolResponse = (payload.tool_response as Record<string, unknown>) ?? {}
         const exitCode = (payload.exit_code as number) ?? 0
         writer.recordToolUse(sessionId, 'PostToolUse', toolName, toolInput, toolResponse, exitCode, cwd)
+        writeBashGymTrace(sessionId, toolName, toolInput, toolResponse, exitCode, cwd)
         break
       }
 
@@ -140,6 +142,7 @@ export async function handleHookEvent(hookType: string): Promise<void> {
         const toolInput = (payload.tool_input as Record<string, unknown>) ?? {}
         const toolResponse = (payload.tool_response as Record<string, unknown>) ?? {}
         writer.recordToolUse(sessionId, 'PostToolUseFailure', toolName, toolInput, toolResponse, 1, cwd)
+        writeBashGymTrace(sessionId, toolName, toolInput, toolResponse, 1, cwd)
         break
       }
 
@@ -173,6 +176,7 @@ export async function handleHookEvent(hookType: string): Promise<void> {
         }
 
         writer.recordSessionEnd(sessionId, 'stopped', tokens)
+        writeBashGymSessionEnd(sessionId, 'stopped')
         break
       }
 

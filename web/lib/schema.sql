@@ -27,10 +27,11 @@ CREATE TABLE IF NOT EXISTS users (
   twitter        VARCHAR(39),
   github_url     TEXT,
 
-  -- Privacy
-  is_public           BOOLEAN NOT NULL DEFAULT true,
-  show_on_leaderboard BOOLEAN NOT NULL DEFAULT true,
-  anonymous_display   BOOLEAN NOT NULL DEFAULT false,
+  -- Privacy (private-first defaults)
+  is_public           BOOLEAN NOT NULL DEFAULT false,
+  show_on_leaderboard BOOLEAN NOT NULL DEFAULT false,
+  anonymous_display   BOOLEAN NOT NULL DEFAULT true,
+  hide_projects       BOOLEAN NOT NULL DEFAULT true,
 
   -- Auth
   api_token      VARCHAR(64) UNIQUE NOT NULL,

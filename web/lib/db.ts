@@ -63,9 +63,11 @@ export async function upsertUser(params: {
   avatarUrl: string | null
   apiToken: string
 }): Promise<UserRow> {
+  // New users get explicit private-first defaults so behavior doesn't depend on
+  // which schema version the live DB has (matches web/lib/schema.sql defaults).
   const { rows } = await sql<UserRow>`
-    INSERT INTO users (github_id, username, display_name, avatar_url, api_token)
-    VALUES (${params.githubId}, ${params.username}, ${params.displayName}, ${params.avatarUrl}, ${params.apiToken})
+    INSERT INTO users (github_id, username, display_name, avatar_url, api_token, is_public, show_on_leaderboard, anonymous_display, hide_projects)
+    VALUES (${params.githubId}, ${params.username}, ${params.displayName}, ${params.avatarUrl}, ${params.apiToken}, false, false, true, true)
     ON CONFLICT (github_id)
     DO UPDATE SET
       username = ${params.username},

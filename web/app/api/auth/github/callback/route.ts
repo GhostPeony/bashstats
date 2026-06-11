@@ -113,8 +113,14 @@ export async function GET(req: NextRequest) {
     } catch {
       return NextResponse.json({ error: 'Invalid callback URL' }, { status: 400 })
     }
+    if (callbackUrl.protocol !== 'http:') {
+      return NextResponse.json({ error: 'Callback must use http' }, { status: 400 })
+    }
     if (callbackUrl.hostname !== 'localhost' && callbackUrl.hostname !== '127.0.0.1') {
       return NextResponse.json({ error: 'Callback must be localhost' }, { status: 400 })
+    }
+    if (!/^\d+$/.test(callbackUrl.port)) {
+      return NextResponse.json({ error: 'Callback must specify a numeric port' }, { status: 400 })
     }
     response = NextResponse.redirect(
       `${stateObj.cli_callback}?token=${apiToken}&username=${user.username}&state=${stateObj.state ?? ''}`,

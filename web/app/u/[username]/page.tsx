@@ -5,6 +5,7 @@ import type { Metadata } from 'next'
 import fs from 'fs'
 import path from 'path'
 import SyncButton from './sync-button'
+import ShareButtons from './share-buttons'
 
 interface Props {
   params: Promise<{ username: string }>
@@ -215,9 +216,20 @@ export default async function ProfilePage({ params }: Props) {
           {user.bio && <p style={{ marginTop: 4 }}>{user.bio}</p>}
           <ProfileMeta user={user} />
         </div>
-        {isOwner && (
-          <div style={{ marginLeft: 'auto' }}>
-            <SyncButton />
+        {(isOwner || user.is_public) && (
+          <div style={{ marginLeft: 'auto', display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 8 }}>
+            {isOwner && <SyncButton />}
+            {user.is_public && (
+              <ShareButtons
+                username={user.username}
+                displayName={displayName}
+                rankTier={user.rank_tier}
+                rankNumber={user.rank_number}
+                totalXp={user.total_xp}
+                badgesUnlocked={user.badges_unlocked}
+                currentStreak={user.current_streak}
+              />
+            )}
           </div>
         )}
       </div>

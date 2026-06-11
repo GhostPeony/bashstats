@@ -2,6 +2,7 @@ import fs from 'fs'
 import path from 'path'
 import os from 'os'
 import { execSync } from 'child_process'
+import { logHookError } from './error-log.js'
 
 const BASHGYM_DIR = path.join(os.homedir(), '.bashgym')
 const TRACES_DIR = path.join(BASHGYM_DIR, 'traces')
@@ -96,8 +97,9 @@ export function writeBashGymTrace(
 
     const traceFile = path.join(TRACES_DIR, `session_${sessionId}.jsonl`)
     fs.appendFileSync(traceFile, JSON.stringify(step) + '\n')
-  } catch {
+  } catch (err) {
     // Never let trace writing break the hook
+    logHookError('bashgym-trace', err)
   }
 }
 
@@ -115,7 +117,8 @@ export function writeBashGymSessionEnd(
       stopped_at: new Date().toISOString(),
     }
     fs.writeFileSync(metadataFile, JSON.stringify(metadata, null, 2))
-  } catch {
+  } catch (err) {
     // Never let metadata writing break the hook
+    logHookError('bashgym-session-end', err)
   }
 }

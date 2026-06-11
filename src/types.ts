@@ -94,6 +94,7 @@ export interface EventRow {
 export interface SessionRow {
   id: string
   agent: string
+  model: string | null
   started_at: string
   ended_at: string | null
   stop_reason: string | null

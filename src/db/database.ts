@@ -26,6 +26,7 @@ CREATE TABLE IF NOT EXISTS events (
 CREATE TABLE IF NOT EXISTS sessions (
   id TEXT PRIMARY KEY,
   agent TEXT NOT NULL DEFAULT 'claude-code',
+  model TEXT,
   started_at TEXT NOT NULL,
   ended_at TEXT,
   stop_reason TEXT,
@@ -106,7 +107,7 @@ export class BashStatsDB {
   constructor(dbPath: string) {
     this.db = new Database(dbPath)
     this.db.pragma('journal_mode = WAL')
-    this.db.pragma('busy_timeout = 5000')
+    this.db.pragma('busy_timeout = 30000')
     this.db.pragma('foreign_keys = ON')
     this.db.exec(SCHEMA)
     this.migrate()
@@ -118,6 +119,10 @@ export class BashStatsDB {
 
     if (!sessionColNames.has('agent')) {
       this.db.exec("ALTER TABLE sessions ADD COLUMN agent TEXT NOT NULL DEFAULT 'claude-code'")
+    }
+
+    if (!sessionColNames.has('model')) {
+      this.db.exec('ALTER TABLE sessions ADD COLUMN model TEXT')
     }
 
     const tokenCols = ['input_tokens', 'output_tokens', 'cache_creation_input_tokens', 'cache_read_input_tokens']
@@ -171,10 +176,10 @@ export class BashStatsDB {
 
   // === Sessions ===
 
-  insertSession(session: { id: string; agent?: string; started_at: string; project?: string | null }): void {
+  insertSession(session: { id: string; agent?: string; model?: string | null; started_at: string; project?: string | null }): void {
     this.db.prepare(`
-      INSERT OR IGNORE INTO sessions (id, agent, started_at, project) VALUES (?, ?, ?, ?)
-    `).run(session.id, session.agent ?? 'claude-code', session.started_at, session.project ?? null)
+      INSERT OR IGNORE INTO sessions (id, agent, model, started_at, project) VALUES (?, ?, ?, ?, ?)
+    `).run(session.id, session.agent ?? 'claude-code', session.model ?? null, session.started_at, session.project ?? null)
   }
 
   getSession(id: string): SessionRow | null {
@@ -292,6 +297,29 @@ export class BashStatsDB {
   getMetadata(key: string): string | null {
     const row = this.db.prepare('SELECT value FROM metadata WHERE key = ?').get(key) as { value: string } | undefined
     return row?.value ?? null
+  }
+
+  deleteMetadata(key: string): void {
+    this.db.prepare('DELETE FROM metadata WHERE key = ?').run(key)
+  }
+
+  /**
+   * Remove orphaned `gemini_tokens_<sessionId>` metadata keys whose session
+   * has already ended or started more than 7 days ago.
+   */
+  cleanupOrphanedGeminiTokens(): void {
+    const cutoff = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)
+    const pad = (n: number) => String(n).padStart(2, '0')
+    const cutoffStr = `${cutoff.getFullYear()}-${pad(cutoff.getMonth() + 1)}-${pad(cutoff.getDate())}T${pad(cutoff.getHours())}:${pad(cutoff.getMinutes())}:${pad(cutoff.getSeconds())}.000`
+    this.db.prepare(`
+      DELETE FROM metadata
+      WHERE key LIKE 'gemini_tokens_%'
+        AND EXISTS (
+          SELECT 1 FROM sessions s
+          WHERE s.id = substr(metadata.key, 15)
+            AND (s.ended_at IS NOT NULL OR s.started_at < ?)
+        )
+    `).run(cutoffStr)
   }
 
   // === Weekly Goals ===

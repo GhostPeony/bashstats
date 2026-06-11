@@ -1,4 +1,5 @@
 import { handleHookEvent, getDbPath } from '../handler.js'
+import { logHookError } from '../error-log.js'
 import { getAuth } from '../../upload/uploader.js'
 import { spawn } from 'child_process'
 import fs from 'fs'
@@ -23,7 +24,9 @@ function shouldUpload(): boolean {
 function markUploaded(): void {
   try {
     fs.writeFileSync(LAST_UPLOAD_FILE, String(Date.now()))
-  } catch { /* ignore */ }
+  } catch (err) {
+    logHookError('stop:mark-uploaded', err)
+  }
 }
 
 async function run() {
@@ -48,4 +51,4 @@ async function run() {
   child.unref()
 }
 
-run().catch(() => process.exit(0))
+run().catch((err) => { logHookError('stop', err); process.exit(0) })

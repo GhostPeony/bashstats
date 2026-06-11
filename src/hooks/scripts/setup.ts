@@ -1,2 +1,3 @@
 import { handleHookEvent } from '../handler.js'
-handleHookEvent('Setup').catch(() => process.exit(0))
+import { logHookError } from '../error-log.js'
+handleHookEvent('Setup').catch((err) => { logHookError('setup', err); process.exit(0) })

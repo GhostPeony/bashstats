@@ -1,2 +1,3 @@
 import { handleHookEvent } from '../handler.js'
-handleHookEvent('Notification').catch(() => process.exit(0))
+import { logHookError } from '../error-log.js'
+handleHookEvent('Notification').catch((err) => { logHookError('notification', err); process.exit(0) })

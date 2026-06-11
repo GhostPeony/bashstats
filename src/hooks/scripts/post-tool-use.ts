@@ -1,2 +1,3 @@
 import { handleHookEvent } from '../handler.js'
-handleHookEvent('PostToolUse').catch(() => process.exit(0))
+import { logHookError } from '../error-log.js'
+handleHookEvent('PostToolUse').catch((err) => { logHookError('post-tool-use', err); process.exit(0) })

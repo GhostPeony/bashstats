@@ -9,6 +9,7 @@ import { extractTokenUsage } from './transcript.js'
 import { normalizeGeminiEvent } from './normalizers/gemini.js'
 import { normalizeCopilotEvent } from './normalizers/copilot.js'
 import { writeBashGymTrace, writeBashGymSessionEnd } from './bashgym-trace.js'
+import { logHookError } from './error-log.js'
 
 /**
  * Detect which CLI agent is running based on environment variables and process context.
@@ -110,7 +111,13 @@ export async function handleHookEvent(hookType: string): Promise<void> {
     switch (effectiveHookType) {
       case 'SessionStart': {
         const source = (payload.source as string) ?? 'startup'
-        writer.recordSessionStart(sessionId, cwd, source, agent)
+        const model = (payload.model as string) ?? undefined
+        writer.recordSessionStart(sessionId, cwd, source, agent, model)
+        try {
+          db.cleanupOrphanedGeminiTokens()
+        } catch (err) {
+          logHookError('cleanup-gemini-tokens', err)
+        }
         break
       }
 
@@ -153,6 +160,8 @@ export async function handleHookEvent(hookType: string): Promise<void> {
           // Retrieve accumulated tokens from metadata
           const metaKey = `gemini_tokens_${sessionId}`
           const stored = db.getMetadata(metaKey)
+          // Tokens are flushed into the session row below — drop the staging key
+          db.deleteMetadata(metaKey)
           if (stored) {
             const totalTokens = parseInt(stored, 10)
             // Approximate 70/30 split for input/output
@@ -196,7 +205,8 @@ export async function handleHookEvent(hookType: string): Promise<void> {
 
       case 'SubagentStop': {
         const agentId = (payload.agent_id as string) ?? ''
-        writer.recordSubagent(sessionId, 'SubagentStop', agentId)
+        const transcriptPath = (payload.agent_transcript_path as string) ?? (payload.transcript_path as string) ?? undefined
+        writer.recordSubagent(sessionId, 'SubagentStop', agentId, undefined, transcriptPath)
         break
       }
 

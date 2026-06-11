@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 interface SettingsFormProps {
   username: string
@@ -39,9 +39,42 @@ export default function SettingsForm(props: SettingsFormProps) {
 
   const [copied, setCopied] = useState(false)
 
+  // Save feedback stays visible for at least 4s, then clears on the next edit.
+  const feedbackShownAt = useRef(0)
+  const feedbackClearTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (feedbackClearTimer.current) clearTimeout(feedbackClearTimer.current)
+    }
+  }, [])
+
+  function showFeedback(next: { type: 'success' | 'error'; message: string } | null) {
+    if (feedbackClearTimer.current) {
+      clearTimeout(feedbackClearTimer.current)
+      feedbackClearTimer.current = null
+    }
+    feedbackShownAt.current = Date.now()
+    setFeedback(next)
+  }
+
+  function handleFormEdit() {
+    if (!feedback) return
+    const elapsed = Date.now() - feedbackShownAt.current
+    if (elapsed >= 4000) {
+      setFeedback(null)
+    } else if (!feedbackClearTimer.current) {
+      // Edited before 4s — keep the message up until the 4s mark, then clear.
+      feedbackClearTimer.current = setTimeout(() => {
+        feedbackClearTimer.current = null
+        setFeedback(null)
+      }, 4000 - elapsed)
+    }
+  }
+
   async function handleSave() {
     setSaving(true)
-    setFeedback(null)
+    showFeedback(null)
     try {
       const res = await fetch('/api/settings', {
         method: 'POST',
@@ -60,9 +93,9 @@ export default function SettingsForm(props: SettingsFormProps) {
         }),
       })
       if (!res.ok) throw new Error('Failed to save')
-      setFeedback({ type: 'success', message: 'Settings saved.' })
+      showFeedback({ type: 'success', message: 'Settings saved.' })
     } catch {
-      setFeedback({ type: 'error', message: 'Failed to save settings. Please try again.' })
+      showFeedback({ type: 'error', message: 'Failed to save settings. Please try again.' })
     } finally {
       setSaving(false)
     }
@@ -76,7 +109,7 @@ export default function SettingsForm(props: SettingsFormProps) {
       setNewToken(data.token)
       setRegenConfirm(false)
     } catch {
-      setFeedback({ type: 'error', message: 'Failed to regenerate token.' })
+      showFeedback({ type: 'error', message: 'Failed to regenerate token.' })
     }
   }
 
@@ -87,7 +120,7 @@ export default function SettingsForm(props: SettingsFormProps) {
       if (!res.ok) throw new Error('Failed')
       window.location.href = '/'
     } catch {
-      setFeedback({ type: 'error', message: 'Failed to delete account.' })
+      showFeedback({ type: 'error', message: 'Failed to delete account.' })
       setDeleting(false)
     }
   }
@@ -99,9 +132,10 @@ export default function SettingsForm(props: SettingsFormProps) {
   }
 
   return (
-    <div className="settings-sections">
+    // onChange bubbles from every input/textarea/checkbox below — any edit dismisses stale feedback
+    <div className="settings-sections" onChange={handleFormEdit}>
       {feedback && (
-        <div className={`settings-feedback settings-feedback-${feedback.type}`}>
+        <div className={`settings-feedback settings-feedback-${feedback.type}`} role="status" aria-live="polite">
           {feedback.message}
         </div>
       )}

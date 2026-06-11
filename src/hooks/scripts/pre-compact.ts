@@ -1,2 +1,3 @@
 import { handleHookEvent } from '../handler.js'
-handleHookEvent('PreCompact').catch(() => process.exit(0))
+import { logHookError } from '../error-log.js'
+handleHookEvent('PreCompact').catch((err) => { logHookError('pre-compact', err); process.exit(0) })

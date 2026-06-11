@@ -1,2 +1,3 @@
 import { handleHookEvent } from '../handler.js'
-handleHookEvent('SubagentStop').catch(() => process.exit(0))
+import { logHookError } from '../error-log.js'
+handleHookEvent('SubagentStop').catch((err) => { logHookError('subagent-stop', err); process.exit(0) })

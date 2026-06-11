@@ -28,6 +28,18 @@ describe('BashStatsWriter', () => {
     expect(session!.project).toBe('project')
   })
 
+  it('should persist the model on session start', () => {
+    writer.recordSessionStart('sess-1', '/home/user/project', 'startup', 'claude-code', 'claude-opus-4-1')
+    const session = db.getSession('sess-1')
+    expect(session!.model).toBe('claude-opus-4-1')
+  })
+
+  it('should store null model when none is provided', () => {
+    writer.recordSessionStart('sess-1', '/home/user/project', 'startup')
+    const session = db.getSession('sess-1')
+    expect(session!.model).toBeNull()
+  })
+
   it('should record a prompt', () => {
     writer.recordSessionStart('sess-1', '/home/user/project', 'startup')
     writer.recordPrompt('sess-1', 'Fix the bug')
@@ -51,6 +63,24 @@ describe('BashStatsWriter', () => {
     const session = db.getSession('sess-1')
     expect(session!.stop_reason).toBe('completed')
     expect(session!.ended_at).not.toBeNull()
+  })
+
+  it('should store transcript_path on SubagentStop events', () => {
+    writer.recordSessionStart('sess-1', '/home/user/project', 'startup')
+    writer.recordSubagent('sess-1', 'SubagentStop', 'agent-42', undefined, '/tmp/transcripts/agent-42.jsonl')
+    const events = db.getEvents({ session_id: 'sess-1', hook_type: 'SubagentStop' })
+    expect(events).toHaveLength(1)
+    const input = JSON.parse(events[0].tool_input!)
+    expect(input.agent_id).toBe('agent-42')
+    expect(input.transcript_path).toBe('/tmp/transcripts/agent-42.jsonl')
+  })
+
+  it('should store null transcript_path when not provided', () => {
+    writer.recordSessionStart('sess-1', '/home/user/project', 'startup')
+    writer.recordSubagent('sess-1', 'SubagentStop', 'agent-42')
+    const events = db.getEvents({ session_id: 'sess-1', hook_type: 'SubagentStop' })
+    const input = JSON.parse(events[0].tool_input!)
+    expect(input.transcript_path).toBeNull()
   })
 
   it('should increment daily activity on prompt', () => {

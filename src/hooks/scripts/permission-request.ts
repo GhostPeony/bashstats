@@ -1,2 +1,3 @@
 import { handleHookEvent } from '../handler.js'
-handleHookEvent('PermissionRequest').catch(() => process.exit(0))
+import { logHookError } from '../error-log.js'
+handleHookEvent('PermissionRequest').catch((err) => { logHookError('permission-request', err); process.exit(0) })

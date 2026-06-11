@@ -26,13 +26,14 @@ export class BashStatsWriter {
     return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}.${ms}`
   }
 
-  recordSessionStart(sessionId: string, cwd: string, source: string, agent?: string): void {
+  recordSessionStart(sessionId: string, cwd: string, source: string, agent?: string, model?: string): void {
     const project = this.extractProject(cwd)
     const timestamp = this.now()
 
     this.db.insertSession({
       id: sessionId,
       agent,
+      model: model ?? null,
       started_at: timestamp,
       project,
     })
@@ -192,14 +193,14 @@ export class BashStatsWriter {
     }
   }
 
-  recordSubagent(sessionId: string, hookType: string, agentId: string, agentType?: string): void {
+  recordSubagent(sessionId: string, hookType: string, agentId: string, agentType?: string, transcriptPath?: string): void {
     const timestamp = this.now()
 
     this.db.insertEvent({
       session_id: sessionId,
       hook_type: hookType,
       tool_name: null,
-      tool_input: JSON.stringify({ agent_id: agentId, agent_type: agentType ?? null }),
+      tool_input: JSON.stringify({ agent_id: agentId, agent_type: agentType ?? null, transcript_path: transcriptPath ?? null }),
       tool_output: null,
       exit_code: null,
       success: null,

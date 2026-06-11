@@ -1,2 +1,3 @@
 import { handleHookEvent } from '../handler.js'
-handleHookEvent('UserPromptSubmit').catch(() => process.exit(0))
+import { logHookError } from '../error-log.js'
+handleHookEvent('UserPromptSubmit').catch((err) => { logHookError('user-prompt-submit', err); process.exit(0) })

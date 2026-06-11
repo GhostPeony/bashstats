@@ -1,5 +1,7 @@
+import { createRequire } from 'module'
 import { Command } from 'commander'
 import { runInit } from './commands/init.js'
+import { runDoctor } from './commands/doctor.js'
 import { runWeb } from './commands/web.js'
 import { runStats } from './commands/stats.js'
 import { runAchievements } from './commands/achievements.js'
@@ -12,14 +14,19 @@ import { runLogout } from './commands/logout.js'
 import { runShare } from './commands/share.js'
 import { DEFAULT_PORT } from './constants.js'
 
+// Resolves to the package root both from src/ (dev) and dist/ (build).
+const require = createRequire(import.meta.url)
+const pkg = require('../package.json') as { version: string }
+
 const program = new Command()
 
 program
   .name('bashstats')
   .description('Obsessive stat tracking, achievements, and badges for Claude Code')
-  .version('0.1.0')
+  .version(pkg.version)
 
 program.command('init').description('Install hooks and set up database').action(runInit)
+program.command('doctor').description('Verify installation and diagnose problems').action(runDoctor)
 program.command('web')
   .description('Open browser dashboard')
   .option('-p, --port <number>', 'Port to run on', String(DEFAULT_PORT))

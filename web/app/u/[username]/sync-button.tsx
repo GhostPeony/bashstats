@@ -19,7 +19,7 @@ export default function SyncButton() {
   return (
     <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
       <button className="btn" onClick={handleSync} style={{ padding: '6px 14px', fontSize: '0.8rem' }}>
-        {state === 'copied' ? 'Copied! Run in terminal' : 'Sync Stats'}
+        {state === 'copied' ? 'Copied — run it in your terminal' : 'Sync Stats'}
       </button>
       <button
         className="btn"

@@ -2,6 +2,7 @@ import { install, isInstalled } from '../installer/installer.js'
 import { installGemini, isGeminiAvailable } from '../installer/gemini.js'
 import { installCopilot, isCopilotAvailable } from '../installer/copilot.js'
 import { installOpenCode, isOpenCodeAvailable } from '../installer/opencode.js'
+import { collectDoctorChecks, printDoctorSummary } from './doctor.js'
 import { runWeb } from './web.js'
 
 export function runInit(): void {
@@ -43,6 +44,15 @@ export function runInit(): void {
   console.log(`  Installed hooks for: ${installed.join(', ')}`)
   console.log('  Your coding sessions are now being tracked.')
   console.log('')
+  console.log('  Verifying installation...')
+  console.log('')
+  const checks = collectDoctorChecks()
+  const healthy = printDoctorSummary(checks)
+  console.log('')
+  if (!healthy) {
+    console.log('  Some checks failed — run "bashstats doctor" after fixing for a re-check.')
+    console.log('')
+  }
   console.log('  [SECRET ACHIEVEMENT UNLOCKED] Launch Day')
   console.log('  "Welcome to bashstats. Your stats are now being watched. Forever."')
   console.log('')
